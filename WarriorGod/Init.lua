@@ -50,7 +50,7 @@ local defaults = {
 		sunder = true, rend = true, thunder = true, demo = true, hamstring = true, mortal = true, wounds = true,
 	},
 	-- Pummel or Shield Bash ready while your target casts
-	interrupt = { enabled = true, size = 40, anchor = "plate", pummel = true, bash = true },
+	interrupt = { enabled = true, size = 30, anchor = "plate", pummel = true, bash = true },
 	-- The wrong stance, in the row of reminders
 	stance = { enabled = true, noShield = true, role = true },
 	-- The procs, drawn around you: wind up both sides with Flurry, embers rising behind you with
@@ -137,7 +137,7 @@ local defaults = {
 }
 ns.DEFAULTS = defaults
 
-local SETTINGS_VERSION = 1
+local SETTINGS_VERSION = 2
 
 local function Fill(saved, default)
 	for k, v in pairs(default) do
@@ -383,9 +383,12 @@ SlashCmdList.WARRIORGOD = function(msg)
 	end
 end
 
--- Settings saved by an older version, brought up to date. The first version has nothing to change
--- yet: it only writes down which version saved them
+-- Settings saved by an older version, brought up to date
 function ns.MigrateSettings(saved, fresh)
+	-- Up to 1.0.2 the interrupt warning was 40 for everyone: smaller now, unless you had made it another size
+	if not fresh and (saved.version or 1) < 2 and type(saved.interrupt) == "table" and saved.interrupt.size == 40 then
+		saved.interrupt.size = defaults.interrupt.size
+	end
 	saved.version = SETTINGS_VERSION
 end
 

@@ -1,3 +1,8 @@
+# 1.0.3
+
+- The interrupt warning no longer shows for casts that can't be interrupted (such as an Undead Ravager's Throw Bone). In combat Forever hides whether a cast can be interrupted from addons, so the game itself now decides whether you see the warning.
+- The interrupt warning is smaller: 30 instead of 40. If you had changed its size, yours stays.
+
 # 1.0.2
 
 - With another class, WarriorGod shows nothing at all: no reminders, bars or samples, and nothing in the chat (at a vendor or a trainer, that class's own addon speaks) unless you type one of its commands. Move displays says it's only for a warrior. Only the options and the minimap button stay.

@@ -251,6 +251,8 @@ function CreateFrame(kind, name, parent, template)
   function f:CreateFontString(_, _, template) local t = Texture() t.isFont = true if template then t.font = { template } end
     self.regions = self.regions or {} table.insert(self.regions, t) return t end
   function f:SetAlpha(a) self.alpha = a end
+  -- The game reads the secret itself: the frame gets one alpha or the other
+  function f:SetAlphaFromBoolean(b, yes, no) if Unwrap(b) then self.alpha = yes else self.alpha = no end end
   -- Showing or hiding runs its OnShow or OnHide hooks, as the game does
   local function Shown(self, v)
     local was = self.shown
@@ -469,7 +471,7 @@ G.Fire("ADDON_LOADED", "WarriorGod")
 G.Fire("PLAYER_LOGIN")
 db = G.WarriorGodDB
 check(db.shout.enabled and db.reactive.enabled and db.swing.enabled and db.range.enabled and db.food.enabled
-      and db.procs.flurry.enabled and db.version == 1, "settings filled in from the defaults")
+      and db.procs.flurry.enabled and db.version == 2, "settings filled in from the defaults")
 check(G.SlashCmdList.WARRIORGOD is not None and G.SLASH_WARRIORGOD1 == "/warriorgod" and G.SLASH_WARRIORGOD2 == "/guerrero",
       "/warriorgod and /guerrero")
 out = slash("")
@@ -1250,13 +1252,22 @@ check(G.Same(iframe.point[2], ns.InterruptState().spot), "no nameplate: where yo
 S.plate = G.CreateFrame("Frame")
 G.Fire("PLAYER_TARGET_CHANGED")
 check(G.Same(iframe.point[2], S.plate) and iframe.point[1] == "BOTTOM" and iframe.point[5] == 34, "over the target's nameplate")
-S.cast = lua.table(G.SECRET, G.SECRET, G.SECRET, G.SECRET, G.SECRET, False, G.SECRET, G.SECRET, G.SECRET, 7, 0)
+check(iframe.inner.alpha == 1 and db.interrupt.size == 30 and iframe.width == 30, "small: 30 by default")
+# In a fight Forever hides what it casts, and whether it can be cut: the game itself decides whether
+# you see the warning
+S.cast = lua.table(G.SECRET, G.SECRET, G.SECRET, G.SECRET, G.SECRET, False, G.SECRET, G.Hidden(False), G.SECRET, 7, 0)
 ns.UpdateInterrupt()
-check(iframe.shown, "in a fight Forever may hide what it casts, but not that it casts")
+check(iframe.shown and iframe.inner.alpha == 1, "hidden, but it can be cut: the game shows it")
+S.cast[8] = G.Hidden(True)
+G.Fire("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "target")
+check(iframe.inner.alpha == 0, "hidden, and it can't be cut (an Undead Ravager's Throw Bone): the game keeps it out of sight")
+S.cast[8] = G.Hidden(False)
+G.Fire("UNIT_SPELLCAST_INTERRUPTIBLE", "target")
+check(iframe.inner.alpha == 1, "it can be cut again: back")
 S.cast[8] = True
 ns.UpdateInterrupt()
-check(not iframe.shown, "it can't be interrupted: nothing")
-S.cast[8] = G.SECRET
+check(not iframe.shown, "the game says plainly it can't be interrupted: nothing")
+S.cast[8] = G.Hidden(False)
 S.dist = 10
 ns.UpdateInterrupt()
 check(not iframe.shown, "out of reach: nothing")
@@ -1288,6 +1299,10 @@ check(not iframe.shown, "it can be turned off")
 db.interrupt.enabled = True
 out = slash("interrumpir" if es else "interrupt")
 check(out[0] == L.PREFIX + L.INTERRUPT_REPORT % (L.RANGE_YES, L.RANGE_NO, "Pummel"), f"/warriorgod interrupt says what it sees ({out[0]})")
+S.channel[7] = G.Hidden(True)
+out = slash("interrupt")
+check(out[0] == L.PREFIX + L.INTERRUPT_REPORT % (L.RANGE_YES, "?", "Pummel"), f"hidden: it doesn't guess ({out[0]})")
+S.channel[7] = False
 S.channel = None
 S.plate = None
 G.Fire("PLAYER_TARGET_CHANGED")
@@ -1295,6 +1310,11 @@ later(5)
 G.RunTimers()
 ns.UpdateInterrupt()
 check(not iframe.shown, "nothing to interrupt: gone")
+
+for saved_size, fresh, want in ((40, False, 30), (50, False, 50), (40, True, 40)):
+    old = lua.table(interrupt=lua.table(size=saved_size), version=1)
+    ns.MigrateSettings(old, fresh)
+    check(old.interrupt.size == want and old.version == 2, f"settings from 1.0.2 with the warning at {saved_size}: {old.interrupt.size}")
 
 # ---------------------------------------------------------------- The wrong stance
 sframe = G.NAMED["WarriorGodStance"]

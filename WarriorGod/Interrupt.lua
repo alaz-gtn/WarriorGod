@@ -4,10 +4,12 @@ local L = ns.L
 -- Interrupt now: while your target casts or channels something and Pummel or Shield Bash is ready and
 -- in reach, its icon above the target's nameplate with INTERRUPT! under it. Forever may hide what the
 -- target casts in combat, but not whether it casts: UnitCastingInfo's isTradeskill is never secret
--- (a true or false while it casts, nothing when it doesn't). Whether it can be interrupted may be
--- hidden: then it warns anyway. Ready: the game says it can be cast (your stance, a shield for Shield
--- Bash, the rage), it isn't on its own cooldown, and your target is in its reach. A plain frame, so it
--- follows the nameplate in a fight too
+-- (a true or false while it casts, nothing when it doesn't). Whether it can be interrupted is
+-- hidden in a fight: then the game itself decides whether you see it, as MageGod's Counterspell does
+-- (SetAlphaFromBoolean on an inner frame, with the hidden notInterruptible: a cast that can't be cut,
+-- such as an Undead Ravager's Throw Bone, stays invisible). Ready: the game says it can be cast (your
+-- stance, a shield for Shield Bash, the rage), it isn't on its own cooldown, and your target is in its
+-- reach. A plain frame, so it follows the nameplate in a fight too
 local INTERRUPTS = {
 	{ key = "pummel", ids = { 6552, 6554 }, cooldown = 10 }, -- Berserker Stance
 	{ key = "bash", ids = { 72, 1671, 1672 }, cooldown = 12 }, -- Battle or Defensive Stance, with a shield
@@ -31,7 +33,8 @@ local function Learn()
 end
 
 -- Is your target casting or channelling, and can that be interrupted? casting: true, false, or nil
--- when the game won't say; locked: true only when the game says it can't be
+-- when the game won't say; locked: whether it can't be cut, as the game hands it over: true, false,
+-- or hidden (never tested here: the game reads it itself)
 local function Read(fn, lockedAt)
 	if not fn then return end
 	local values = { pcall(fn, "target") }
@@ -40,7 +43,7 @@ local function Read(fn, lockedAt)
 	if ns.IsSecret(tradeskill) then return end
 	if type(tradeskill) ~= "boolean" then return false end
 	local locked = values[lockedAt + 1]
-	if ns.IsSecret(locked) then locked = nil end
+	if ns.IsSecret(locked) then return true, locked end
 	return true, locked == true
 end
 
@@ -102,8 +105,11 @@ local function Anchor()
 	end
 end
 
-local function Show(k)
+-- locked: hidden, the game shows it only if the cast can be cut; known, it's already been checked
+local function Show(k, locked)
 	frame.icon:SetTexture(ns.SpellIcon(k.ids[1]))
+	frame.inner:SetAlpha(1)
+	if ns.IsSecret(locked) then pcall(frame.inner.SetAlphaFromBoolean, frame.inner, locked, 0, 1) end
 	frame:Show()
 	if not frame.pulse:IsPlaying() then frame.pulse:Play() end
 end
@@ -120,8 +126,10 @@ function ns.UpdateInterrupt()
 		return
 	end
 	local casting, locked = ns.TargetCasting()
-	local k = casting and not locked and ns.ReadyInterrupt()
-	if k then Show(k) else
+	-- A hidden "can't be cut" is the game's to judge; a known one is judged here
+	local cuttable = casting and (ns.IsSecret(locked) or locked ~= true)
+	local k = cuttable and ns.ReadyInterrupt()
+	if k then Show(k, locked) else
 		frame.pulse:Stop()
 		frame:Hide()
 	end
@@ -152,7 +160,7 @@ local function Test()
 	ns.UpdateInterrupt()
 	C_Timer.After(TEST_SECONDS + 0.1, ns.UpdateInterrupt)
 	local function Say(v)
-		if v == nil then return "?" end
+		if v == nil or ns.IsSecret(v) then return "?" end
 		return v and L.RANGE_YES or L.RANGE_NO
 	end
 	local casting, locked = ns.TargetCasting()
@@ -188,17 +196,20 @@ events:SetScript("OnEvent", function(self, event, unit, _, spellID)
 		frame = CreateFrame("Frame", "WarriorGodInterrupt", UIParent)
 		frame:SetFrameStrata("HIGH")
 		frame:Hide()
-		frame.glow = frame:CreateTexture(nil, "BACKGROUND")
+		-- Everything it draws goes in here: the frame the game may hide when the cast can't be cut
+		frame.inner = CreateFrame("Frame", nil, frame)
+		frame.inner:SetAllPoints()
+		frame.glow = frame.inner:CreateTexture(nil, "BACKGROUND")
 		frame.glow:SetTexture(ns.GLOW)
 		frame.glow:SetBlendMode("ADD")
 		frame.glow:SetPoint("CENTER")
 		frame.glow:SetVertexColor(1, 0.3, 0.15)
-		frame.edge = frame:CreateTexture(nil, "BORDER")
+		frame.edge = frame.inner:CreateTexture(nil, "BORDER")
 		frame.edge:SetColorTexture(0, 0, 0, 1)
-		frame.icon = frame:CreateTexture(nil, "ARTWORK")
+		frame.icon = frame.inner:CreateTexture(nil, "ARTWORK")
 		frame.icon:SetAllPoints()
 		frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		frame.text = frame:CreateFontString(nil, "OVERLAY")
+		frame.text = frame.inner:CreateFontString(nil, "OVERLAY")
 		frame.text:SetPoint("TOP", frame, "BOTTOM", 0, -2)
 		-- The light behind it breathes, quick: now's the moment
 		frame.pulse = frame.glow:CreateAnimationGroup()
@@ -214,7 +225,8 @@ events:SetScript("OnEvent", function(self, event, unit, _, spellID)
 		Listen("PLAYER_TARGET_CHANGED")
 		Listen("UNIT_SPELLCAST_SUCCEEDED", "player")
 		for _, name in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_START",
-			"UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED" }) do
+			"UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED",
+			"UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" }) do
 			Listen(name, "target")
 		end
 		Listen("NAME_PLATE_UNIT_ADDED")
