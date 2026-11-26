@@ -1,3 +1,7 @@
+# 1.0.1
+
+- Fixed Lua errors on login: some texts were written before they had a font (the seconds or count under the gathering, stance and group buff reminders).
+
 # 1.0.0
 
 - First release, for the warrior in WoW Forever. English and Spanish.

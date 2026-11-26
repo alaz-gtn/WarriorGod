@@ -55,6 +55,8 @@ function ns.StyleReminder(frame)
 	frame.time = frame:CreateFontString(nil, "OVERLAY")
 	frame.time:SetPoint("TOP", frame, "BOTTOM", 0, -3)
 	frame.time:SetTextColor(1, 0.9, 0.7)
+	-- A font from the start: the game won't write a text that has none (each member may restyle it)
+	ns.UseFont(frame.time, ns.db and ns.FONTS[ns.db.range.font], 15, "OUTLINE")
 	Edges(frame)
 	styled[#styled + 1] = frame
 end

@@ -201,8 +201,13 @@ local function Texture() local t = { shown = true } setmetatable(t, { __index = 
   elseif k == "SetColorTexture" or k == "SetTextColor" then self.color = { ... }
   elseif k == "SetVertexColor" then self.vertex = { ... }
   elseif k == "SetAlpha" then self.alpha = ...
-  elseif k == "SetText" then self.text = ... elseif k == "GetStringWidth" then return #tostring(self.text or "") * 6
+  elseif k == "SetText" then
+    -- As in the game: a text with no font can't be written
+    if rawget(self, "isFont") and not rawget(self, "font") then error("FontString:SetText(): Font not set", 2) end
+    self.text = ...
+  elseif k == "GetStringWidth" then return #tostring(self.text or "") * 6
   elseif k == "SetFormattedText" then
+    if rawget(self, "isFont") and not rawget(self, "font") then error("FontString:SetFormattedText(): Font not set", 2) end
     local args = { ... }
     for i = 2, #args do if issecretvalue(args[i]) then self.hiddenText = true end args[i] = Unwrap(args[i]) end
     self.text = format(unpack(args))
@@ -229,7 +234,8 @@ function CreateFrame(kind, name, parent, template)
   function f:RegisterUnitEvent(e) self.events[e] = true end
   function f:UnregisterEvent(e) self.events[e] = nil end
   function f:CreateTexture() return Texture() end
-  function f:CreateFontString() return Texture() end
+  -- A text made without a template has no font until one is set; with one, it has the template's
+  function f:CreateFontString(_, _, template) local t = Texture() t.isFont = true if template then t.font = { template } end return t end
   function f:SetAlpha(a) self.alpha = a end
   -- Showing or hiding runs its OnShow or OnHide hooks, as the game does
   local function Shown(self, v)
