@@ -325,6 +325,12 @@ function ns.SetUnlocked(on)
 		ns.Print(L.NOT_IN_COMBAT)
 		return
 	end
+	-- Another class: these displays are a warrior's, there's nothing of them to move here (the other
+	-- ...God addons load too, and their displays would be covered)
+	if on and not ns.IsWarrior() then
+		ns.Print(L.ONLY_WARRIOR)
+		return
+	end
 	ns.unlocked = on
 	if not on then
 		for _, frame in pairs(ns.movers) do ns.PlaceFrame(frame) end
@@ -332,7 +338,7 @@ function ns.SetUnlocked(on)
 	ns.RefreshAll() -- while unlocked the displays show a sample, so the boxes fit them
 	for _, frame in pairs(ns.movers) do
 		SizeHandle(frame)
-		frame.mover:SetShown(on)
+		frame.mover:SetShown(on and ns.IsWarrior())
 	end
 	ns.Print(on and L.UNLOCKED or L.LOCKED)
 end
@@ -383,5 +389,16 @@ frame:SetScript("OnEvent", function(self, event, name)
 	WarriorGodDB = Fill(WarriorGodDB or {}, defaults)
 	ns.MigrateSettings(WarriorGodDB, fresh)
 	ns.db = WarriorGodDB
+	-- Another class: every ...God addon loads, and only this class's may show anything. The family's
+	-- shared files (Repair, Reagents, GroupBuffs, Gathering) work for whatever class you play, and
+	-- would warn and talk in the chat on top of that class's own addon: here they find themselves off,
+	-- without touching what's saved for your warrior
+	if not ns.IsWarrior() then
+		local off = {}
+		for _, key in ipairs({ "repair", "reagents", "groupBuffs", "gather" }) do
+			off[key] = setmetatable({ enabled = false }, { __index = WarriorGodDB[key] })
+		end
+		ns.db = setmetatable(off, { __index = WarriorGodDB, __newindex = WarriorGodDB })
+	end
 	self:UnregisterEvent("ADDON_LOADED")
 end)

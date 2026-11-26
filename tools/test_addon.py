@@ -17,7 +17,7 @@ printed = []
 lua.globals().py_print = lambda *a: printed.append(" ".join(str(x) for x in a))
 lua.globals().LOCALE = LOCALE
 
-lua.execute(r'''
+PREAMBLE = r'''
 print = function(...) local t = {} for i = 1, select("#", ...) do t[#t+1] = tostring((select(i, ...))) end py_print(table.concat(t, " ")) end
 format = string.format; strlower = string.lower; strupper = string.upper; max = math.max; min = math.min; abs = math.abs
 floor = math.floor; ceil = math.ceil
@@ -222,6 +222,19 @@ local function Texture() local t = { shown = true } setmetatable(t, { __index = 
   elseif k == "CreateAnimationGroup" then return CreateFrame("Frame") end
 end end }) return t end
 NAMED = {}
+-- Secure frames, and what an addon tried to do to them in a fight
+SECURE, BLOCKED = {}, {}
+function Protected(frame)
+  for _, s in ipairs(SECURE) do
+    local p = s
+    while p do
+      if rawequal(p, frame) then return true end
+      p = rawget(p, "parent")
+    end
+  end
+  return false
+end
+
 function CreateFrame(kind, name, parent, template)
   local f = { scripts = {}, events = {}, kind = kind, parent = parent, template = template, shown = true, attrs = {}, width = 100 }
   setmetatable(f, { __index = function(_, k)
@@ -233,9 +246,10 @@ function CreateFrame(kind, name, parent, template)
   function f:RegisterEvent(e) self.events[e] = true end
   function f:RegisterUnitEvent(e) self.events[e] = true end
   function f:UnregisterEvent(e) self.events[e] = nil end
-  function f:CreateTexture() return Texture() end
+  function f:CreateTexture() local t = Texture() self.regions = self.regions or {} table.insert(self.regions, t) return t end
   -- A text made without a template has no font until one is set; with one, it has the template's
-  function f:CreateFontString(_, _, template) local t = Texture() t.isFont = true if template then t.font = { template } end return t end
+  function f:CreateFontString(_, _, template) local t = Texture() t.isFont = true if template then t.font = { template } end
+    self.regions = self.regions or {} table.insert(self.regions, t) return t end
   function f:SetAlpha(a) self.alpha = a end
   -- Showing or hiding runs its OnShow or OnHide hooks, as the game does
   local function Shown(self, v)
@@ -293,6 +307,23 @@ function CreateFrame(kind, name, parent, template)
   end
   FRAMES = FRAMES or {} table.insert(FRAMES, f)
   if name then NAMED[name] = f end
+  -- As in the game: in a fight a secure button, and any frame holding one, can't be shown, hidden,
+  -- moved or changed by an addon (the game blocks it). Recorded in BLOCKED, the tests fail on it
+  if type(template) == "string" and template:find("Secure") then SECURE[#SECURE + 1] = f end
+  for _, method in ipairs({ "Show", "Hide", "SetShown", "SetAttribute", "SetPoint", "ClearAllPoints", "SetParent", "SetSize" }) do
+    local orig = rawget(f, method)
+    if orig then
+      f[method] = function(self, ...)
+        if InCombatLockdown() and not ENTERING_COMBAT and Protected(self) then
+          local info = debug.getinfo(2, "Sl")
+          if info and info.source:sub(1, 1) == "@" then
+            BLOCKED[#BLOCKED + 1] = info.source:sub(2) .. ":" .. tostring(info.currentline) .. " " .. method .. " on " .. tostring(name or "a secure frame")
+          end
+        end
+        return orig(self, ...)
+      end
+    end
+  end
   return f
 end
 -- Font objects: one per name, the last font set on it counts
@@ -343,7 +374,30 @@ function Same(a, b) return rawequal(a, b) end
 function Fire(event, ...) for _, f in ipairs(FRAMES) do if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end end end
 -- Every frame's OnUpdate once, as the game does each frame (only shown ones)
 function Tick(dt) for _, f in ipairs(FRAMES) do if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, dt or 0.2) end end end
-''')
+'''
+lua.execute(PREAMBLE)
+
+GUARDS = '''
+-- PLAYER_REGEN_DISABLED is the last moment the game lets an addon change its secure buttons
+ENTERING_COMBAT = false
+local fire = Fire
+Fire = function(event, ...)
+  ENTERING_COMBAT = event == "PLAYER_REGEN_DISABLED"
+  fire(event, ...)
+  ENTERING_COMBAT = false
+end
+-- Globals an addon file leaves behind: only its own name's, SLASH_ and BINDING_ are fine
+LEAKS = {}
+setmetatable(_G, { __newindex = function(t, k, v)
+  local info = debug.getinfo(2, "Sl")
+  if info and info.source:sub(1, 1) == "@" and type(k) == "string" and not k:find("^WarriorGod")
+    and not k:find("^SLASH_") and not k:find("^BINDING_") then
+    LEAKS[#LEAKS + 1] = info.source:sub(2) .. ":" .. tostring(info.currentline) .. " " .. k
+  end
+  rawset(t, k, v)
+end })
+'''
+lua.execute(GUARDS)
 
 load = lua.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
 ns = lua.table()
@@ -1526,6 +1580,124 @@ G.Fire("GOSSIP_SHOW")
 check(not rnote.shown, "another class: not this addon's trainer")
 S["class"] = "WARRIOR"
 
+# ---------------------------------------------------------------- Another class: nothing on screen
+# Every ...God addon loads for every class. Logged in as a mage, with every reason to warn (no food,
+# bags nearly full, gear worn, reagents low, a group missing a buff, a herbalist not tracking, an
+# enemy casting, procs, a shield, a swing...), this one must draw nothing, nor say anything in the
+# chat, the minimap button aside; nor in the mode to move the displays
+other = LuaRuntime(unpack_returned_tuples=True)
+other_printed = []
+other.globals().py_print = lambda *a: other_printed.append(" ".join(str(x) for x in a))
+other.globals().LOCALE = LOCALE
+other.execute(PREAMBLE)
+other.execute(GUARDS)
+other.execute('''
+-- What can be seen: shown up to the screen (UIParent), drawing something (a texture, a colour, a
+-- text with words) or a secure button lying there to be clicked. The minimap button aside
+function OnScreen()
+  local out = {}
+  for _, f in ipairs(FRAMES) do
+    local p, seen, top = f, true, nil
+    while p do
+      if not rawget(p, "shown") then seen = false break end
+      top = p
+      p = rawget(p, "parent")
+    end
+    if seen and top == UIParent and f ~= UIParent then
+      local draws = f.template == "SecureActionButtonTemplate"
+      for _, r in ipairs(rawget(f, "regions") or {}) do
+        if rawget(r, "shown") then
+          if rawget(r, "isFont") then
+            if rawget(r, "text") and tostring(r.text) ~= "" then draws = true end
+          elseif rawget(r, "tex") or rawget(r, "color") then
+            draws = true
+          end
+        end
+      end
+      if draws then
+        local name, q = nil, f
+        while q and not name do
+          for n, g in pairs(NAMED) do if g == q then name = n end end
+          q = rawget(q, "parent")
+        end
+        out[#out + 1] = (name or "?") .. (name and NAMED[name] ~= f and " (inside)" or "")
+      end
+    end
+  end
+  table.sort(out)
+  return out
+end
+''')
+oload = other.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
+ons = other.table()
+for fname in files:
+    oload(Path(ADDON, fname).read_text(encoding="utf-8"), fname)("WarriorGod", ons)
+OG = other.globals()
+OS = OG.G
+OG.BuildItemYards(ons)
+OS["class"] = "MAGE"
+for spell_id, spell_name in ((1459, "Arcane Intellect"), (3561, "Teleport: Stormwind")):
+    OG.SPELLS[spell_id] = spell_name
+OS.known = other.table()
+for i in (1459, 3561, 2383, 6673, 7384, 6552, 100, 871, 12319, 7386, 2457, 71, 17543):
+    OS.known[i] = True
+OS.level, OS.mainHand, OS.offHand = 30, 900, 901
+OS.bags = other.table()
+OS.bags[0] = other.table(other.table(703, 20))
+OS.free = other.table_from({0: 2})
+OS.durability = other.table_from({16: other.table(10, 100)})
+OS.items = other.table_from({17031: 0})
+OS.group, OS.partySize = True, 2
+OS.unitAuras = other.table_from({"party1": other.table(), "party2": other.table()})
+OS.tracking = other.table(other.table(name="Find Herbs", spellID=2383, active=False, type="spell"))
+OS.target = other.table(hostile=True)
+OS.dist = 3
+OS.cast = other.table("Fireball", "Fireball", 135812, 0, 3000, False, "guid", False, 133, 7, 0)
+OS.usable = other.table_from({"Overpower": True, "Pummel": True, "Execute": True})
+OS.threat = other.table(True, 3, 100, 130)
+OS.stance, OS.stanceSpell = 2, 71
+OS.absorb = 900
+OS.merchant = other.table(17031)
+OS.canRepair = True
+OG.Fire("ADDON_LOADED", "WarriorGod")
+OG.Fire("PLAYER_LOGIN")
+for ev in ("PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE",
+           "UPDATE_INVENTORY_DURABILITY", "MINIMAP_UPDATE_TRACKING", "PLAYER_TARGET_CHANGED", "SPELL_UPDATE_USABLE",
+           "UPDATE_SHAPESHIFT_FORM", "PLAYER_REGEN_ENABLED"):
+    OG.Fire(ev)
+OG.Fire("UNIT_AURA", "player")
+OG.Fire("UNIT_AURA", "party1")
+OG.Fire("UNIT_SPELLCAST_START", "target")
+OG.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 17543)
+OG.Fire("PLAYER_SWING", 2.6, 0)
+OG.Fire("MERCHANT_SHOW")
+OG.RunTimers()
+OS.now = OS.now + 0.5
+OG.Tick(0.2)
+ons.RefreshAll()
+seen = list(OG.OnScreen().values())
+check(not seen, f"logged in as a mage, every reason to warn: nothing of WarriorGod on screen ({seen})")
+check(not other_printed, f"nor in the chat ({other_printed})")
+check(OG.NAMED["WarriorGodMinimapButton"].shown, "only its minimap button")
+other_printed.clear()
+ons.SetUnlocked(True)
+seen = list(OG.OnScreen().values())
+check(not seen and not ons.unlocked, f"Move displays: nothing to move on a mage ({seen})")
+# And should it be unlocked anyway, still nothing
+ons.unlocked = True
+ons.RefreshAll()
+OG.Tick(0.2)
+seen = list(OG.OnScreen().values())
+check(not seen, f"no samples either ({seen})")
+ons.unlocked = False
+check(OG.WarriorGodDB.repair.enabled and OG.WarriorGodDB.reagents.enabled and OG.WarriorGodDB.groupBuffs.enabled,
+      "and what's saved for your warrior is left as it was")
+
 print()
+blocked = sorted(set(G.BLOCKED.values()))
+check(not blocked, f"nothing secure touched in a fight (the game blocks it): {blocked}")
+leaks = sorted(set(G.LEAKS.values()))
+check(not leaks, f"no globals left behind: {leaks}")
+
 print("FAILURES:" if fails else f"All good ({LOCALE}).", fails if fails else "")
 sys.exit(1 if fails else 0)

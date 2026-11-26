@@ -9,6 +9,7 @@ local L = {
 	NOT_IN_COMBAT = "not in combat: try again when the fight is over.",
 	UNLOCKED = "displays unlocked: drag them where you want them. /warriorgod lock when you're done.",
 	LOCKED = "displays locked.",
+	ONLY_WARRIOR = "these displays are a warrior's: there's nothing of them to move on this character.",
 	REMINDERS = "Reminders",
 	CLICK_CAST = "Click: cast %s",
 
@@ -257,6 +258,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.NOT_IN_COMBAT = "no en combate: vuelve a probar cuando acabe la pelea."
 	L.UNLOCKED = "avisos desbloqueados: arrástralos donde quieras. /warriorgod bloquear cuando acabes."
 	L.LOCKED = "avisos bloqueados."
+	L.ONLY_WARRIOR = "estos avisos son de guerrero: con este personaje no hay nada suyo que mover."
 	L.REMINDERS = "Recordatorios"
 	L.CLICK_CAST = "Clic: lanzar %s"
 
