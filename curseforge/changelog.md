@@ -1,6 +1,6 @@
 # 1.0.2
 
-- With another class, WarriorGod shows nothing at all: no reminders, bars or samples, and no lines in the chat about repairs or reagents at a vendor (those are that class's own addon's to say). Move displays does nothing on another class either. Only the options and the minimap button stay.
+- With another class, WarriorGod shows nothing at all: no reminders, bars or samples, and nothing in the chat (at a vendor or a trainer, that class's own addon speaks) unless you type one of its commands. Move displays says it's only for a warrior. Only the options and the minimap button stay.
 
 # 1.0.1
 

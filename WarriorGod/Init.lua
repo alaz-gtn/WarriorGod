@@ -150,7 +150,11 @@ local function Fill(saved, default)
 	return saved
 end
 
+-- The chat, for a warrior. Every ...God addon loads for every class, and the family's shared files
+-- talk at vendors and trainers for whatever class you play: with another class only that class's
+-- addon speaks, unless you typed a command of this one (ns.inCommand, set around it)
 function ns.Print(msg)
+	if not (ns.inCommand or ns.IsWarrior()) then return end
 	print(L.PREFIX .. msg)
 end
 
@@ -326,9 +330,9 @@ function ns.SetUnlocked(on)
 		return
 	end
 	-- Another class: these displays are a warrior's, there's nothing of them to move here (the other
-	-- ...God addons load too, and their displays would be covered)
+	-- ...God addons load too, and their displays would be covered). Always said: it answers your click
 	if on and not ns.IsWarrior() then
-		ns.Print(L.ONLY_WARRIOR)
+		print(L.PREFIX .. L.OTHER_CLASS)
 		return
 	end
 	ns.unlocked = on
@@ -369,7 +373,11 @@ SlashCmdList.WARRIORGOD = function(msg)
 	end
 	local command = ns.commands[word]
 	if command then
-		command(word)
+		-- What a command says is yours to read, whatever class you play
+		ns.inCommand = true
+		local ok, err = pcall(command, word)
+		ns.inCommand = false
+		if not ok then error(err, 0) end
 	else
 		Help()
 	end

@@ -1645,7 +1645,7 @@ OS.level, OS.mainHand, OS.offHand = 30, 900, 901
 OS.bags = other.table()
 OS.bags[0] = other.table(other.table(703, 20))
 OS.free = other.table_from({0: 2})
-OS.durability = other.table_from({16: other.table(10, 100)})
+OS.durability = other.table_from({16: other.table(40, 100), 5: other.table(10, 100)})
 OS.items = other.table_from({17031: 0})
 OS.group, OS.partySize = True, 2
 OS.unitAuras = other.table_from({"party1": other.table(), "party2": other.table()})
@@ -1670,19 +1670,35 @@ OG.Fire("UNIT_AURA", "party1")
 OG.Fire("UNIT_SPELLCAST_START", "target")
 OG.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 17543)
 OG.Fire("PLAYER_SWING", 2.6, 0)
-OG.Fire("MERCHANT_SHOW")
+OG.Fire("MERCHANT_SHOW")  # a vendor who repairs and sells a rune you're out of
+# At the trainer: the talent reset's price, accepted and paid
+OS.server, OS.money = 1795600000, 500000
+OG.GOSSIP_OPTIONS = other.eval('{ { gossipOptionID = 102, name = "I wish to unlearn my class or legacy talents." } }')
+OG.Fire("GOSSIP_SHOW")
+OG.POPUPS.CONFIRM_TALENT_WIPE = OG.CreateFrame("Frame")
+OG.Fire("CONFIRM_TALENT_WIPE", 10000, 0)
+OG.ConfirmTalentWipe()
+OS.money = 490000
+OG.Fire("PLAYER_MONEY")
 OG.RunTimers()
 OS.now = OS.now + 0.5
 OG.Tick(0.2)
 ons.RefreshAll()
 seen = list(OG.OnScreen().values())
 check(not seen, f"logged in as a mage, every reason to warn: nothing of WarriorGod on screen ({seen})")
-check(not other_printed, f"nor in the chat ({other_printed})")
+check(not other_printed, f"nor in the chat: vendor, repairs, trainer ({other_printed})")
+ons.Print("a line no command asked for")
+check(not other_printed, "anything else it would say on its own stays quiet too")
+OG.SlashCmdList.WARRIORGOD("buffs")
+check(len(other_printed) > 0 and other_printed[0].startswith(ons.L.PREFIX),
+      f"but a command you type still answers ({other_printed[:1]})")
+other_printed.clear()
 check(OG.NAMED["WarriorGodMinimapButton"].shown, "only its minimap button")
 other_printed.clear()
 ons.SetUnlocked(True)
 seen = list(OG.OnScreen().values())
 check(not seen and not ons.unlocked, f"Move displays: nothing to move on a mage ({seen})")
+check(other_printed == [ons.L.PREFIX + ons.L.OTHER_CLASS], f"and it says why ({other_printed})")
 # And should it be unlocked anyway, still nothing
 ons.unlocked = True
 ons.RefreshAll()
