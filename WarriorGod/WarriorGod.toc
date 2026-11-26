@@ -1,0 +1,37 @@
+## Interface: 16001
+## Title: WarriorGod
+## Notes: Quality of life for warriors: Overpower, Revenge, Execute and Victory Rush when you can use them, your big cooldowns coming back, your debuffs on the target, interrupt now, the wrong stance, the procs of your talents drawn around you, swing timers, a bar for protection potions and a priest's shield, a Battle Shout reminder, your gathering tracking, range with Charge range, and aggro warnings for damage and tanks. /warriorgod
+## Notes-esES: Mejoras para guerreros: Abrumar, Revancha, Ejecutar y Victory Rush cuando puedes usarlos, tus cooldowns grandes cuando vuelven, tus efectos en el objetivo, cuándo interrumpir, la actitud equivocada, los procs de tus talentos dibujados a tu alrededor, barras de golpe, una barra para las pociones de protección y el escudo de un sacerdote, aviso de Grito de batalla y de rastreo de recolección, distancia con el alcance de Carga y avisos de agro de daño y de tanque. /warriorgod
+## Notes-esMX: Mejoras para guerreros: Abrumar, Revancha, Ejecutar y Victory Rush cuando puedes usarlos, tus cooldowns grandes cuando vuelven, tus efectos en el objetivo, cuándo interrumpir, la actitud equivocada, los procs de tus talentos dibujados a tu alrededor, barras de golpe, una barra para las pociones de protección y el escudo de un sacerdote, aviso de Grito de batalla y de rastreo de recolección, distancia con el alcance de Carga y avisos de agro de daño y de tanque. /warriorgod
+## Author: wowforeverplus
+## Version: 1.0.0
+## Category: Class
+## SavedVariables: WarriorGodDB
+## SavedVariablesPerCharacter: WarriorGodCharDB
+## IconTexture: Interface\AddOns\WarriorGod\media\icon
+## X-License: GPL-3.0-or-later
+## X-Curse-Project-ID: 1832577
+
+Locales.lua
+Init.lua
+Reminders.lua
+Shout.lua
+Stance.lua
+Gathering.lua
+GatherIcon.lua
+Reagents.lua
+GroupBuffs.lua
+Repair.lua
+GroupIcon.lua
+Food.lua
+Reactive.lua
+Cooldowns.lua
+Debuffs.lua
+Interrupt.lua
+Procs.lua
+Swing.lua
+Shield.lua
+Respec.lua
+Range.lua
+MinimapButton.lua
+Options.lua

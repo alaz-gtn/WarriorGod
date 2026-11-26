@@ -1,0 +1,14 @@
+# 1.0.0
+
+- First release, for the warrior in WoW Forever. English and Spanish.
+- **Overpower, Revenge, Execute and Victory Rush** pop up big in the middle the moment the game says you can use them, and stay while you can.
+- **Big cooldowns back**: Shield Wall, Last Stand, Recklessness, Retaliation, Death Wish, Challenging Shout and Intimidating Shout pop up as they're ready again (Bloodrage and Berserker Rage if you want them), never for the global cooldown.
+- **Your debuffs on the target**: Sunder Armor with its stacks, Rend, Thunder Clap, Demoralizing Shout, Hamstring, Mortal Strike and Deep Wounds, with the seconds they have left. Only yours, drawn by the game itself so they work in combat.
+- **Interrupt now**: while your target casts and Pummel or Shield Bash is ready and in reach, its icon over the target with INTERRUPT!
+- **The procs of your talents drawn around you**: wind with Flurry, embers with Enrage, a target at your feet with Bloodthrill, a beating halo with Gore Drinker and rising lights with Blood Craze, each with its countdown. Only those your build has.
+- **Swing timers** for both hands, in another colour with Heroic Strike or Cleave queued.
+- **Shield bar** for protection potions and a priest's Power Word: Shield or Divine Aegis.
+- **Reminders you can click**: Battle Shout, the wrong stance (Defensive Stance without a shield, or not your role's), and Find Herbs or Find Minerals out in the world.
+- **Beside the chat**: Well Fed (+5% XP in Forever) with your XP food, gear wearing out and bags filling up.
+- **Range to your target** with Charge range, and **aggro warnings** for damage and for tanks.
+- **Talent reset price** at your trainer.
