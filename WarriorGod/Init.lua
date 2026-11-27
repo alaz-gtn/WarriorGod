@@ -17,11 +17,11 @@ local defaults = {
 	food = { enabled = true },
 	-- Reagents running low (Reagents.lua, the same in every ...God addon). A warrior spends none in
 	-- Forever: it's there should that change
-	reagents = { enabled = true },
+	reagents = { enabled = true, buy = false },
 	-- Buffs of yours someone in your group lacks (GroupBuffs.lua: none for a warrior today)
 	groupBuffs = { enabled = true },
 	-- Gear wearing out (under low %) and bags filling up (bags free slots or fewer), Repair.lua
-	repair = { enabled = true, low = 25, bags = 2 },
+	repair = { enabled = true, low = 25, bags = 2, auto = false },
 	-- Herbalism or Mining: their tracking, out in the world. last: the one you had on last
 	gather = { enabled = true },
 	-- Overpower, Revenge and Execute: their icon big in the middle when you can use them

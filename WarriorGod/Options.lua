@@ -790,6 +790,8 @@ local function Build()
 		function(v) repair.low = v ns.RefreshRepair() end)
 	y = Slider(page, y, L.OPT_REPAIR_BAGS, 0, 10, 1, function() return repair.bags end,
 		function(v) repair.bags = v ns.RefreshRepair() end)
+	y = Check(page, y, ns.REPAIR_TEXT.OPT_AUTO, function() return db.repair.auto end, function(v) db.repair.auto = v end,
+		"Interface\\Icons\\INV_Misc_Coin_02")
 	y = Section(page, y, L.SEC_GATHER)
 	y = Check(page, y, format(L.OPT_GATHER, SpellName(2383) or "Find Herbs", SpellName(2580) or "Find Minerals"),
 		function() return db.gather.enabled end, function(v) db.gather.enabled = v ns.UpdateGather() end,

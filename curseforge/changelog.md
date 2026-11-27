@@ -1,3 +1,7 @@
+# 1.1.0
+
+- **Repair at a merchant** (an option, off by default): talking to a merchant who repairs fixes everything you wear and carry with your money, and says in the chat what it cost; without enough money it says so. Only this class's addon does it, so with every ...God addon on you pay once.
+
 # 1.0.3
 
 - The interrupt warning no longer shows for casts that can't be interrupted (such as an Undead Ravager's Throw Bone). In combat Forever hides whether a cast can be interrupted from addons, so the game itself now decides whether you see the warning.
