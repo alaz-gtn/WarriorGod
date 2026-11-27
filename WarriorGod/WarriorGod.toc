@@ -4,7 +4,7 @@
 ## Notes-esES: Mejoras para guerreros: Abrumar, Revancha, Ejecutar y Victory Rush cuando puedes usarlos, tus cooldowns grandes cuando vuelven, tus efectos en el objetivo, cuándo interrumpir, la actitud equivocada, los procs de tus talentos dibujados a tu alrededor, barras de golpe, una barra para las pociones de protección y el escudo de un sacerdote, aviso de Grito de batalla y de rastreo de recolección, distancia con el alcance de Carga y avisos de agro de daño y de tanque. /warriorgod
 ## Notes-esMX: Mejoras para guerreros: Abrumar, Revancha, Ejecutar y Victory Rush cuando puedes usarlos, tus cooldowns grandes cuando vuelven, tus efectos en el objetivo, cuándo interrumpir, la actitud equivocada, los procs de tus talentos dibujados a tu alrededor, barras de golpe, una barra para las pociones de protección y el escudo de un sacerdote, aviso de Grito de batalla y de rastreo de recolección, distancia con el alcance de Carga y avisos de agro de daño y de tanque. /warriorgod
 ## Author: wowforeverplus
-## Version: 1.1.0
+## Version: 1.2.0
 ## Category: Class
 ## SavedVariables: WarriorGodDB
 ## SavedVariablesPerCharacter: WarriorGodCharDB
@@ -22,6 +22,7 @@ GatherIcon.lua
 Reagents.lua
 GroupBuffs.lua
 Repair.lua
+GroupNeeds.lua
 GroupIcon.lua
 Food.lua
 Reactive.lua

@@ -22,6 +22,7 @@ local defaults = {
 	groupBuffs = { enabled = true },
 	-- Gear wearing out (under low %) and bags filling up (bags free slots or fewer), Repair.lua
 	repair = { enabled = true, low = 25, bags = 2, auto = false },
+	groupNeeds = { enabled = true, anywhere = false, blessing = "wisdom" },
 	-- Herbalism or Mining: their tracking, out in the world. last: the one you had on last
 	gather = { enabled = true },
 	-- Overpower, Revenge and Execute: their icon big in the middle when you can use them
