@@ -1199,6 +1199,45 @@ later(3)
 G.Tick(0.2)
 G.Tick(0.2)
 G.Tick(0.2)
+# In combat, instants cast one after another chain global cooldowns for longer than any one, every
+# time hidden: none of that is Shield Wall's own cooldown coming back
+SECRET_CD = lambda active: lua.table(isActive=active, duration=G.SECRET, isOnGCD=G.SECRET)
+S.combat = True
+COOL[61304] = SECRET_CD(True)
+COOL[871] = SECRET_CD(True)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+for _ in range(5 * 8):
+    later(0.2)
+    G.Tick(0.2)
+COOL[61304] = SECRET_CD(False)
+COOL[871] = None
+G.Tick(0.2)
+check(not cplace.shown, "in combat, five global cooldowns in a row: no pulse")
+# Shield Wall used in a fight, its number hidden: once the global cooldown is over it still cools
+# down, so the wait is its own, and it comes back under other global cooldowns
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+COOL[61304] = SECRET_CD(True)
+COOL[871] = SECRET_CD(True)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+later(1.5)
+G.Tick(0.2)
+COOL[61304] = SECRET_CD(False)
+later(0.2)
+G.Tick(0.2)
+for i in range(9):
+    COOL[61304] = SECRET_CD(i % 2 == 0)
+    later(1.5)
+    G.Tick(0.2)
+COOL[871] = None
+COOL[61304] = SECRET_CD(True)
+G.Tick(0.2)
+check(cplace.shown and ns.CooldownsState().playingIcon == 871,
+      "in combat, Shield Wall back after its wait, even under other global cooldowns: pulse")
+S.combat = False
+later(3)
+G.Tick(0.2)
+G.Tick(0.2)
+G.COOLDOWNS[61304] = None
 know(871, 1719, on=False)
 
 # ---------------------------------------------------------------- Your debuffs on the target

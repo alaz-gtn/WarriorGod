@@ -1,3 +1,7 @@
+# 1.2.1
+
+- No more false "cooldown back" pulses in combat: instant abilities used one after another chain the global cooldown for longer than any one, and with its times hidden that could look like Shield Wall or Recklessness coming back. Now the global cooldown's own time never counts, and a big cooldown you used in a fight still pops up when it's really ready.
+
 # 1.2.0
 
 - **Missing buffs row** in dungeons and raids: a small row with the buffs your group can give you and you don't have (Arcane Intellect with a mage in the group, Fortitude with a priest, Mark of the Wild with a druid, a blessing per paladin). Click one to ask for it in the group chat ("Missing Arcane Intellect"); the paladin's lets you pick the blessing to ask for, and remembers it. Your own class's buffs are left out, and nothing in combat. Drag it with Move displays; an option turns it off, another shows it outside dungeons too.
