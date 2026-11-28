@@ -2,6 +2,7 @@
 
 - No more false "cooldown back" pulses in combat: instant abilities used one after another chain the global cooldown for longer than any one, and with its times hidden that could look like Shield Wall or Recklessness coming back. Now the global cooldown's own time never counts, and a big cooldown you used in a fight still pops up when it's really ready.
 - Nor after a stun, a silence, a disarm or a school lockout: while it lasts the game shows every ability cooling down, and when it ended the pulse came for abilities that had never been on cooldown. A cooldown that was already running before the stun still pops up when it's ready.
+- Fixed a Lua error in groups ("Auras cannot be accessed when secret while tainted"): the buffs of a group member who is in a fight are no longer read; they're looked at again when the fight is over.
 
 # 1.2.0
 
