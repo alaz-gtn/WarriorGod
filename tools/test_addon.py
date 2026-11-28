@@ -127,6 +127,12 @@ CheckInteractDistance = function(_, i) if G.secretRange then return SECRET end r
 GetUnitSpeed = function(u) return G.speed[u] or 0 end
 IsInGroup = function() return G.group end
 UnitGetTotalAbsorbs = function() return G.absorb end
+-- The timer of a spell's cooldown without the global one, as MageGod's harness has it: not zero
+-- while it's cooling down (unless the test says it's only the global one, gcd), hidden with secretZero
+C_Spell.GetSpellCooldownDuration = function(id)
+  local cd = COOLDOWNS[id]
+  return { IsZero = function() if cd and cd.secretZero then return SECRET end return not (cd and cd.isActive and not cd.gcd) end }
+end
 -- Loss of control (a stun, a silence, a disarm, a school lockout): how many are on you
 G.LOC = 0
 C_LossOfControl = { GetActiveLossOfControlDataCount = function() return G.LOC end }
@@ -1276,9 +1282,29 @@ later(896)
 COOL[871] = None
 G.Tick(0.2)
 check(cplace.shown and ns.CooldownsState().playingIcon == 871, "cooling down before a stun: its pulse still comes")
-S.combat = False
 later(3)
 G.Tick(0.2)
+G.Tick(0.2)
+# Shooting a bow, a gun or a thrown weapon: each shot shows the abilities cooling down a moment, its
+# time hidden, the global one not running
+COOL[61304] = None
+G.Fire("START_AUTOREPEAT_SPELL")
+for _ in range(10):
+    COOL[871] = SECRET_CD(True)
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+    for _ in range(8):
+        later(0.2)
+        G.Tick(0.2)
+check(not cplace.shown, "shooting: no pulse while it shoots")
+G.Fire("STOP_AUTOREPEAT_SPELL")
+for _ in range(8):
+    later(0.2)
+    G.Tick(0.2)
+COOL[871] = SECRET_CD(False)
+G.Tick(0.2)
+check(not cplace.shown, "the shooting stopped, its last shot over: no pulse")
+later(3)
+S.combat = False
 G.Tick(0.2)
 G.COOLDOWNS[61304] = None
 know(871, 1719, on=False)

@@ -83,6 +83,15 @@ local function GlobalRunning()
 	return active and true or false
 end
 
+-- Shooting a bow, a gun or a thrown weapon (Shoot or Throw, repeating): every shot shows your
+-- abilities cooling down for a moment, one after another, and with its time hidden in combat and the
+-- global cooldown not running that looks like their own. While you shoot, and for the last shot's
+-- wait after you stop, it counts as a lock (as MageGod's wand does)
+local shooting, shotUntil = false, 0
+local function Shooting(now)
+	return shooting or now < shotUntil
+end
+
 -- Are you stunned, silenced, disarmed or locked out of a school? Then the game shows every ability
 -- cooling down for as long as it lasts, and none of that is its own cooldown. nil when it won't say
 local function Locked(spell)
@@ -224,7 +233,7 @@ local function Check()
 				local stale = c.blind and now - c.blind > 1
 				c.blind = nil
 				-- Half a second more: the game may say the stun is over a moment before the abilities
-				if cooling and not c.real and Locked(c.spell) then c.lockedAt = now end
+				if cooling and not c.real and (Shooting(now) or Locked(c.spell)) then c.lockedAt = now end
 				if cooling and not c.real and c.lockedAt and now - c.lockedAt < 0.5 then
 					-- What it shows now may be the stun's: its wait starts again when that is over
 					c.own, c.since = false, now
@@ -323,7 +332,15 @@ events:SetScript("OnEvent", function(self, event, unit, _, spellID)
 		self:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 		self:RegisterEvent("SPELLS_CHANGED")
 		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+		pcall(self.RegisterEvent, self, "START_AUTOREPEAT_SPELL") -- an event the game doesn't have would stop the file
+		pcall(self.RegisterEvent, self, "STOP_AUTOREPEAT_SPELL")
 		ns.StyleCooldowns()
+		Watch()
+	elseif event == "START_AUTOREPEAT_SPELL" then
+		shooting = true
+		Watch()
+	elseif event == "STOP_AUTOREPEAT_SPELL" then
+		shooting, shotUntil = false, GetTime() + 2.5 -- the last shot's wait
 		Watch()
 	elseif event == "SPELLS_CHANGED" then
 		Learn()

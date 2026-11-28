@@ -1,3 +1,7 @@
+# 1.2.2
+
+- No more false "cooldown back" pulses after shooting a bow, a gun or a thrown weapon: each shot shows your abilities cooling down for a moment, and in combat, with its time hidden, that looked like their own cooldown. While you shoot, and for the last shot after you stop, it doesn't count.
+
 # 1.2.1
 
 - No more false "cooldown back" pulses in combat: instant abilities used one after another chain the global cooldown for longer than any one, and with its times hidden that could look like Shield Wall or Recklessness coming back. Now the global cooldown's own time never counts, and a big cooldown you used in a fight still pops up when it's really ready.
