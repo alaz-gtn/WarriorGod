@@ -127,6 +127,9 @@ CheckInteractDistance = function(_, i) if G.secretRange then return SECRET end r
 GetUnitSpeed = function(u) return G.speed[u] or 0 end
 IsInGroup = function() return G.group end
 UnitGetTotalAbsorbs = function() return G.absorb end
+-- Loss of control (a stun, a silence, a disarm, a school lockout): how many are on you
+G.LOC = 0
+C_LossOfControl = { GetActiveLossOfControlDataCount = function() return G.LOC end }
 -- What your target casts: the values UnitCastingInfo / UnitChannelInfo hand over, or nothing
 UnitCastingInfo = function() if G.cast then return unpack(G.cast, 1, 11) end end
 UnitChannelInfo = function() if G.channel then return unpack(G.channel, 1, 12) end end
@@ -1233,6 +1236,46 @@ COOL[61304] = SECRET_CD(True)
 G.Tick(0.2)
 check(cplace.shown and ns.CooldownsState().playingIcon == 871,
       "in combat, Shield Wall back after its wait, even under other global cooldowns: pulse")
+later(3)
+G.Tick(0.2)
+G.Tick(0.2)
+# A mob stuns or silences you: every ability shows cooling down for 4 s, and none of them was
+COOL[61304] = None
+S.LOC = 1
+COOL[871] = SECRET_CD(True)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+for _ in range(20):
+    later(0.2)
+    G.Tick(0.2)
+S.LOC = 0
+COOL[871] = SECRET_CD(False)
+G.Tick(0.2)
+check(not cplace.shown, "a stun or a silence ending: no pulse")
+S.LOC = 1
+COOL[871] = lua.table(isActive=True, duration=4, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+for _ in range(20):
+    later(0.2)
+    G.Tick(0.2)
+S.LOC = 0  # the game says it's over a moment before the abilities
+later(0.2)
+G.Tick(0.2)
+COOL[871] = None
+later(0.1)
+G.Tick(0.2)
+check(not cplace.shown, "a stun ending, its time showing: no pulse")
+# Shield Wall already cooling down when the stun comes: it still pulses when it's back
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 871)
+COOL[871] = lua.table(isActive=True, duration=900, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.LOC = 1
+later(4)
+G.Tick(0.2)
+S.LOC = 0
+later(896)
+COOL[871] = None
+G.Tick(0.2)
+check(cplace.shown and ns.CooldownsState().playingIcon == 871, "cooling down before a stun: its pulse still comes")
 S.combat = False
 later(3)
 G.Tick(0.2)

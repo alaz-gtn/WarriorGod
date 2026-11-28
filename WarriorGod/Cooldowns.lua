@@ -83,6 +83,19 @@ local function GlobalRunning()
 	return active and true or false
 end
 
+-- Are you stunned, silenced, disarmed or locked out of a school? Then the game shows every ability
+-- cooling down for as long as it lasts, and none of that is its own cooldown. nil when it won't say
+local function Locked(spell)
+	if C_Spell.GetSpellLossOfControlCooldown then
+		local _, duration = C_Spell.GetSpellLossOfControlCooldown(spell)
+		if type(duration) == "number" and not ns.IsSecret(duration) and duration > 0 then return true end
+	end
+	if C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDataCount then
+		local count = C_LossOfControl.GetActiveLossOfControlDataCount()
+		if type(count) == "number" and not ns.IsSecret(count) then return count > 0 end
+	end
+end
+
 -- Is that its own cooldown and not the global one? nil when the game won't say
 local function Own(c, info)
 	local duration = info.duration
@@ -210,7 +223,13 @@ local function Check()
 				-- After a stretch where the game wouldn't say, what it says now may be old news
 				local stale = c.blind and now - c.blind > 1
 				c.blind = nil
-				if cooling then
+				-- Half a second more: the game may say the stun is over a moment before the abilities
+				if cooling and not c.real and Locked(c.spell) then c.lockedAt = now end
+				if cooling and not c.real and c.lockedAt and now - c.lockedAt < 0.5 then
+					-- What it shows now may be the stun's: its wait starts again when that is over
+					c.own, c.since = false, now
+					watching = true
+				elseif cooling then
 					local own = not c.own and Own(c, info)
 					if own then c.own, c.real = true, true end
 					-- Only the global cooldown, as the game says: its time doesn't count. Instants cast one
@@ -234,7 +253,7 @@ local function Check()
 					if not stale and (c.own or now - c.since > GCD_MAX) and Wanted(c) and not dead then
 						ns.PulseCooldown(ns.SpellIcon(c.spell))
 					end
-					c.since, c.own, c.real = nil, false, nil
+					c.since, c.own, c.real, c.lockedAt = nil, false, nil, nil
 				elseif c.own and c.castAt and now - c.castAt > 1 then
 					c.own, c.real = false, nil -- the cast never showed a cooldown
 				end
