@@ -105,12 +105,39 @@ local function Locked(spell)
 	end
 end
 
--- Is that its own cooldown and not the global one? nil when the game won't say
-local function Own(c, info)
+-- These wait for the global cooldown (in the spells' data: Last Stand and Bloodrage don't, so
+-- they're not here), and a stun, a shot or the global cooldown shows them all cooling down at once,
+-- even when the game won't say a thing about the global one. One of them ready says none of that is
+-- running, so another one still cooling down is on its own cooldown. Read once per look, for all
+local SHARED = { shieldWall = true, recklessness = true, retaliation = true, deathWish = true,
+	challenging = true, intimidating = true, berserkerRage = true }
+local coolingNow = {}
+
+-- Is it cooling down on its own? true: another one is ready. false: all of them are cooling down,
+-- the others not on their own cooldowns either. nil when it can't tell (only one of them known)
+local function Alone(key)
+	if not SHARED[key] then return nil end
+	local any = false
+	for other in pairs(SHARED) do
+		if other ~= key then
+			local cooling = coolingNow[other]
+			if cooling == false then return true end
+			local o = byKey[other]
+			if cooling == true and not (o.real or o.own) then any = true end
+		end
+	end
+	if any then return false end
+end
+
+-- Is that its own cooldown and not the global one? nil when the game won't say. Its own time first,
+-- then what the others say (alone, from Alone), and only then its timer, which needs the global one
+local function Own(c, info, alone)
 	local duration = info.duration
 	if duration and not ns.IsSecret(duration) then return duration > 1.6 end
 	local gcd = info.isOnGCD
 	if gcd ~= nil and not ns.IsSecret(gcd) then return not gcd end
+	-- One ready while the game says the global one is running doesn't add up: then it can't tell
+	if alone == false or (alone and GlobalRunning() ~= true) then return alone end
 	if C_Spell.GetSpellCooldownDuration then
 		local timer = C_Spell.GetSpellCooldownDuration(c.spell, true)
 		local zero = timer and timer.IsZero and timer:IsZero()
@@ -223,6 +250,11 @@ local function Check()
 	local now = GetTime()
 	local watching = false
 	for _, c in ipairs(COOLDOWNS) do
+		local cooling
+		if SHARED[c.key] and c.spell then cooling = Cooling(c) end
+		coolingNow[c.key] = cooling
+	end
+	for _, c in ipairs(COOLDOWNS) do
 		if c.spell then
 			local cooling, info = Cooling(c)
 			if cooling == nil then
@@ -234,12 +266,14 @@ local function Check()
 				c.blind = nil
 				-- Half a second more: the game may say the stun is over a moment before the abilities
 				if cooling and not c.real and (Shooting(now) or Locked(c.spell)) then c.lockedAt = now end
+				local alone
+				if cooling and not c.real and not c.own then alone = Alone(c.key) end
 				if cooling and not c.real and c.lockedAt and now - c.lockedAt < 0.5 then
 					-- What it shows now may be the stun's: its wait starts again when that is over
 					c.own, c.since = false, now
 					watching = true
 				elseif cooling then
-					local own = not c.own and Own(c, info)
+					local own = not c.own and Own(c, info, alone)
 					if own then c.own, c.real = true, true end
 					-- Only the global cooldown, as the game says: its time doesn't count. Instants cast one
 					-- after another chain it for longer than any one, and that isn't the spell's own coming

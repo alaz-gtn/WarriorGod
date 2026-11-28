@@ -1304,10 +1304,62 @@ COOL[871] = SECRET_CD(False)
 G.Tick(0.2)
 check(not cplace.shown, "the shooting stopped, its last shot over: no pulse")
 later(3)
+# With Shield Wall, Recklessness and Intimidating Shout known: the global cooldown shows all three
+# cooling down, and the game may not say a thing about it (61304 hidden, every time hidden)
+know(5246)
+SHARED = (871, 1719, 5246)
+HIDDEN_GCD = lua.table(isActive=G.SECRET, duration=G.SECRET, isOnGCD=G.SECRET)
+
+
+def all_cooling(active, only=SHARED):
+    for i in only:
+        COOL[i] = SECRET_CD(active)
+
+
+def gcds(n):
+    for _ in range(n):
+        all_cooling(True)
+        G.Fire("SPELL_UPDATE_COOLDOWN")
+        for _ in range(7):
+            later(0.2)
+            G.Tick(0.2)
+    all_cooling(False)
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+
+
+COOL[61304] = HIDDEN_GCD
+gcds(4)
+check(not cplace.shown, "in combat, four global cooldowns in a row, the game saying nothing of them: no pulse")
+# The global one never running, as the game says: still all three at once, so not theirs
+COOL[61304] = lua.table(isActive=False, duration=0, isOnGCD=False)
+gcds(4)
+check(not cplace.shown, "the game says the global cooldown isn't running, and all three cool down together: no pulse")
+# Shield Wall used in the fight, unseen: once the other two are ready it still cools down
+COOL[61304] = HIDDEN_GCD
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+all_cooling(True)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+later(1.5)
+all_cooling(False, (1719, 5246))
+G.Tick(0.2)
+check(ns.CooldownsState("shieldWall").own, "Shield Wall cooling down with the others ready: its own")
+check(not ns.CooldownsState("recklessness").own, "and the ready ones aren't")
+for _ in range(10):
+    later(1)
+    G.Tick(0.2)
+all_cooling(False, (871,))
+G.Tick(0.2)
+check(cplace.shown and ns.CooldownsState().playingIcon == 871, "Shield Wall back: its pulse")
+later(3)
+G.Tick(0.2)
+G.Tick(0.2)
+check(not cplace.shown, "only Shield Wall's")
+for i in SHARED:
+    COOL[i] = None
 S.combat = False
 G.Tick(0.2)
 G.COOLDOWNS[61304] = None
-know(871, 1719, on=False)
+know(871, 1719, 5246, on=False)
 
 # ---------------------------------------------------------------- Your debuffs on the target
 dplace = G.NAMED["WarriorGodDebuffs"]
