@@ -13,7 +13,7 @@ Addon de mejoras para guerreros en WoW Forever, hermano de HunterGod y MageGod, 
 - **Grito de batalla**: en la fila de recordatorios, encima del personaje; gris si te falta, en color con sus segundos en los últimos 15. Sale en combate o con un enemigo seleccionado. En Forever dura 3 min. Con un clic gritas, fuera de combate.
 - **Rastreo de recolección**: si eres herborista o minero y no llevas Buscar hierbas ni Buscar minerales, un icono más en la fila, solo en el mundo abierto y fuera de combate; con un clic pone el último que usaste. `Gathering.lua` es el mismo archivo que en MageGod. `/warriorgod recoleccion` lo quita o lo pone.
 - **Reactivos bajos**: `Reagents.lua`, el mismo archivo que en MageGod. El guerrero no gasta ninguno en Forever, así que hoy no avisa de nada; sus filas irían bajo la de la comida, junto al chat, con su opción.
-- **Bien alimentado** (+5 % de exp en Forever): un aviso pequeño junto al chat, y con un clic la lista de tu comida de exp, como en MageGod.
+- **Bien alimentado** (+5 % de exp en Forever): un aviso pequeño junto al chat, y con un clic la lista de tu comida de exp, como en MageGod; si solo llevas un tipo, el clic la come sin abrir la lista.
 - **Distancia**: cuerpo a cuerpo (o al alcance de tu arma según el juego), demasiado cerca para Cargar (menos de 8 yd), a tiro de Carga (Carga o Interceptar, 8-25 yd, con brillo) y fuera de alcance.
 - **Agro en grupo**: haciendo daño, AGRO 92 % y ¡TIENES EL AGRO!; de tanque (en Actitud defensiva, o siempre si lo eliges), ¡SIN AGRO! cuando tu objetivo va a por otro.
 - **Precio de reiniciar talentos** bajo la ventana del instructor.

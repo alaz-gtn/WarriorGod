@@ -3,8 +3,9 @@ local L = ns.L
 
 -- A small reminder beside the chat when you aren't Well Fed: in Forever cooked food also gives +5%
 -- XP from kills. Not in a fight and not at max level. A click opens the list of the XP food in your
--- bags; a click on one eats it. Those are the game's protected buttons, so the list only opens out
--- of combat (as in MageGod). Under it, the reagents running low that Reagents.lua finds (none for a
+-- bags; a click on one eats it. With only one kind in your bags, the click eats that one straight
+-- away. Those are the game's protected buttons, so the list only opens out of combat, and the button
+-- that eats is laid on the reminder out of combat only (as in MageGod). Under it, the reagents running low that Reagents.lua finds (none for a
 -- warrior today), each with its item's icon and a tooltip of what spends it, and what Repair.lua says
 -- (gear wearing out, bags filling up)
 local WELL_FED = 19705 -- every Well Fed has this name
@@ -219,6 +220,16 @@ local function FillMenu()
 	menu:SetSize(width, #list * (ROW + ROW_GAP) - ROW_GAP)
 end
 
+-- Only one kind of XP food in your bags: the click eats it, no list to pick it from. A secure button
+-- laid on the reminder, which itself is a plain frame that comes and goes any time
+local eat = CreateFrame("Button", "WarriorGodFoodEat", UIParent, "SecureActionButtonTemplate")
+eat:RegisterForClicks("AnyUp", "AnyDown")
+eat:SetAttribute("type", "item")
+eat:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
+eat:SetScript("OnEnter", MenuRow_OnEnter) -- the food's tooltip, and that a click eats it
+eat:SetScript("OnLeave", GameTooltip_Hide)
+eat:Hide()
+
 local function ToggleMenu()
 	if InCombatLockdown() then return end
 	if menu:IsShown() then
@@ -252,6 +263,27 @@ local function ReagentRow(i)
 	b:SetScript("OnLeave", GameTooltip_Hide)
 	reagentRows[i] = b
 	return b
+end
+
+-- The button that eats follows the reminder, out of combat
+local function SyncEat()
+	if InCombatLockdown() then return end
+	local one = Missing() and not ns.unlocked and #foodStock == 1 and foodStock[1].id
+	if not one then
+		eat:Hide()
+		return
+	end
+	local use = "item:" .. one
+	if eat:GetAttribute("item") ~= use then eat:SetAttribute("item", use) end
+	eat.itemID = one
+	eat:SetFrameStrata(food:GetFrameStrata() or "MEDIUM")
+	eat:SetFrameLevel((row:GetFrameLevel() or 1) + 5)
+	eat:ClearAllPoints()
+	eat:SetPoint("TOPLEFT", row, "TOPLEFT")
+	eat:SetSize(row:GetWidth(), ROW)
+	eat:Show()
+	-- Down to one kind while the list was open: nothing left to pick
+	if menu:IsShown() then menu:Hide() end
 end
 
 function ns.UpdateFood()
@@ -297,6 +329,7 @@ function ns.UpdateFood()
 	for i = 1, #reagents do reagentRows[i]:SetWidth(width) end
 	food:SetSize(width, max(y - ROW_GAP, ROW))
 	food:SetShown(y > 0)
+	SyncEat()
 end
 -- Reagents.lua says when your bags or spells change, Repair.lua when your gear or bags do
 ns.ReagentsChanged = function() ns.UpdateFood() end
@@ -323,7 +356,7 @@ end
 
 -- For the tests
 function ns.FoodState()
-	return { food = food, row = row, menu = menu, menuRows = menuRows, fed = fed, stock = foodStock, reagentRows = reagentRows }
+	return { food = food, row = row, menu = menu, menuRows = menuRows, eat = eat, fed = fed, stock = foodStock, reagentRows = reagentRows }
 end
 
 local events = CreateFrame("Frame")
@@ -375,6 +408,7 @@ events:SetScript("OnEvent", function(self, event)
 		inCombat = true
 		-- Before the game locks its buttons for the fight
 		menu:Hide()
+		eat:Hide()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		inCombat = false
 		Scan()

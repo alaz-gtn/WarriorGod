@@ -156,11 +156,12 @@ CVARS = { showSwingTimer = "1" }
 C_CVar = { GetCVar = function(n) return CVARS[n] end, SetCVar = function(n, v) CVARS[n] = v end }
 -- Food in the bags: by bag, { itemID, count }; what each one's tooltip says
 NUM_BAG_SLOTS = 4
-FOODS = { [701] = "Freshly Baked Bread", [703] = "Roasted Boar Meat" }
+FOODS = { [701] = "Freshly Baked Bread", [703] = "Roasted Boar Meat", [724] = "Goretusk Liver Pie" }
 ITEM_SPELL_TRIGGER_ONUSE = "Use:"
 FOOD_TIPS = {
   [701] = "Use: Restores 552 health over 24 sec. Must remain seated while eating.",
   [703] = "Use: Restores 58 health over 18 sec.  Must remain seated while eating.  If you spend at least 10 sec eating, you will become well fed and gain 1 Strength for 15 min.  Additionally, experience gained from kills is increased by 5%. (1 Sec Cooldown)",
+  [724] = "Use: Restores 243 health over 21 sec.  Must remain seated while eating.  If you spend at least 10 sec eating, you will become well fed and gain 4 Stamina and Spirit for 15 min.  Additionally, experience gained from kills is increased by 5%.",
 }
 C_Container = {
   GetContainerNumFreeSlots = function(bag) if G.free then return G.free[bag] or 0, 0 end return 16, 0 end, -- roomy unless a test says otherwise
@@ -571,24 +572,48 @@ fs = ns.FoodState()
 food, frow, menu = fs.food, fs.row, fs.menu
 check(food.shown and frow.text.text == L.FOOD_MISSING and frow.icon.desat, "not Well Fed: the small food reminder")
 check(food.point[1] == "LEFT" and G.Same(food.point[2], G.ChatFrame1), "beside the chat until you move it")
+eat = fs.eat
+check(not eat.shown, "no XP food in your bags: the click opens the list (it says there's none)")
 S.bags = lua.table()
 S.bags[0] = lua.table(lua.table(701, 4), lua.table(703, 57))
 G.Fire("BAG_UPDATE_DELAYED")
+check(eat.shown and eat.template == "SecureActionButtonTemplate" and eat.attrs["type"] == "item"
+      and eat.attrs["item"] == "item:703", "only one kind of XP food in your bags: the click eats it, no list")
+check(eat.point[1] == "TOPLEFT" and G.Same(eat.point[2], frow) and eat.width == frow.width and eat.height == frow.height,
+      "laid on the reminder")
+eat.scripts.OnEnter(eat)
+check(list(G.TOOLTIP.values()) == [L.CLICK_EAT], "its tooltip: that a click eats it")
+check(not menu.shown, "and no list opens")
+# Two kinds: the click opens the list to pick one
+S.bags[0] = lua.table(lua.table(701, 4), lua.table(703, 57), lua.table(724, 3))
+G.Fire("BAG_UPDATE_DELAYED")
+check(not eat.shown, "two kinds: the click doesn't eat")
 frow.scripts.OnClick(frow)
 rows = [r for r in fs.menuRows.values() if r.shown]
-check(menu.shown and len(rows) == 1 and rows[0].attrs["type"] == "item" and rows[0].attrs["item"] == "item:703"
-      and rows[0].text.text == "Roasted Boar Meat  x57", f"a click: the XP food in your bags, a click eats it ({rows[0].text.text})")
+check(menu.shown and len(rows) == 2 and rows[0].attrs["type"] == "item" and rows[0].attrs["item"] == "item:703"
+      and rows[0].text.text == "Roasted Boar Meat  x57" and rows[1].attrs["item"] == "item:724",
+      f"it opens the list of the XP food in your bags, a click on one eats it ({[r.text.text for r in rows]})")
 frow.scripts.OnClick(frow)
 check(not menu.shown, "a click again closes it")
+frow.scripts.OnClick(frow)
+S.bags[0] = lua.table(lua.table(701, 4), lua.table(703, 57))
+G.Fire("BAG_UPDATE_DELAYED")
+check(not menu.shown and eat.shown and eat.attrs["item"] == "item:703",
+      "down to one kind with the list open: it closes, and the click eats that one")
+ns.SetUnlocked(True)
+check(not eat.shown, "while you move the displays: nothing to eat on a click")
+ns.SetUnlocked(False)
+check(eat.shown, "back after")
 auras(Well_Fed=(800, 900))
-check(not food.shown, "Well Fed: gone")
+check(not food.shown and not eat.shown, "Well Fed: gone")
 auras()
-check(food.shown, "back when it ends")
+check(food.shown and eat.shown, "back when it ends")
 S.combat = True
 G.Fire("PLAYER_REGEN_DISABLED")
-check(not food.shown, "not in a fight")
+check(not food.shown and not eat.shown, "not in a fight")
 S.combat = False
 G.Fire("PLAYER_REGEN_ENABLED")
+check(eat.shown, "back after the fight")
 S.level = 60
 ns.UpdateFood()
 check(not food.shown, "not at max level: no XP to gain")

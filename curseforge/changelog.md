@@ -1,3 +1,7 @@
+# 1.2.4
+
+- With only one kind of XP food in your bags, a click on the "not Well Fed" reminder eats it straight away, without opening the list. With two kinds or more, the click opens the list as before.
+
 # 1.2.3
 
 - No more false "cooldown back" pulses in combat when the game won't say whether the global cooldown is running: a few abilities used one after another showed Shield Wall, Recklessness and the others cooling down together, and that could look like one of them coming back. Now, when they all cool down at once, none of that counts; one still cooling down once the others are ready is on its own cooldown, and it pops up when it's back.
