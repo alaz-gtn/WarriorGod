@@ -1,3 +1,7 @@
+# 1.2.5
+
+- **One gathering reminder, not two**: with FarmGod installed and its tracking reminder on, this addon leaves that reminder to FarmGod, so Find Herbs or Find Minerals is never asked for twice. Without FarmGod, or with its reminder off, it shows here as before.
+
 # 1.2.4
 
 - With only one kind of XP food in your bags, a click on the "not Well Fed" reminder eats it straight away, without opening the list. With two kinds or more, the click opens the list as before.
